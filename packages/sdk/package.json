@@ -1,0 +1,46 @@
+{
+	"name": "@crafter/wallbit",
+	"version": "0.1.0",
+	"description": "Unofficial TypeScript SDK for the Wallbit public API",
+	"license": "MIT",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/crafter-station/wallbit.git",
+		"directory": "packages/sdk"
+	},
+	"keywords": [
+		"wallbit",
+		"neobank",
+		"trading",
+		"sdk",
+		"api"
+	],
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"engines": {
+		"node": ">=18"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"generate": "openapi-typescript ../../docs/openapi.json -o src/generated/schema.ts",
+		"build": "tsup",
+		"typecheck": "tsc --noEmit"
+	},
+	"devDependencies": {
+		"openapi-typescript": "^7.9.0",
+		"tsup": "^8.5.0"
+	}
+}

@@ -1,0 +1,2406 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Wallbit Public API",
+    "description": "Wallbit Public API allows developers to integrate Wallbit functionality into their applications. Access account balances, view transaction history, and execute trades programmatically using API Keys.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Wallbit API Support",
+      "email": "dev@wallbit.io"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.wallbit.io",
+      "description": "Production server"
+    },
+    {
+      "url": "http://localhost",
+      "description": "Local development server"
+    }
+  ],
+  "security": [
+    {
+      "apiKey": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Balance",
+      "description": "Endpoints to retrieve account balances"
+    },
+    {
+      "name": "Transactions",
+      "description": "Endpoints to retrieve transaction history"
+    },
+    {
+      "name": "Trades",
+      "description": "Endpoints to execute trading operations"
+    },
+    {
+      "name": "Fees",
+      "description": "Endpoints to retrieve fee configuration for the authenticated user (e.g. stock trading fees by subscription tier)"
+    },
+    {
+      "name": "Account Details",
+      "description": "Endpoints to obtain bank account details"
+    },
+    {
+      "name": "Wallets",
+      "description": "Endpoints to obtain wallet addresses"
+    },
+    {
+      "name": "Rates",
+      "description": "Endpoints to retrieve fiat exchange rates from Wallbit"
+    },
+    {
+      "name": "Assets",
+      "description": "Endpoints to query information about assets (stocks) and categories"
+    },
+    {
+      "name": "Operations",
+      "description": "Endpoints for deposit and withdrawal investment operations"
+    },
+    {
+      "name": "Cards",
+      "description": "Endpoints to block and unblock cards"
+    },
+    {
+      "name": "API Key",
+      "description": "Endpoints to revoke the API key used for authentication"
+    }
+  ],
+  "paths": {
+    "/api/public/v1/balance/checking": {
+      "get": {
+        "tags": [
+          "Balance"
+        ],
+        "summary": "Get checking account balance",
+        "description": "Returns the available balances in the user's checking (DEFAULT) account for the authenticated user, including all currencies available in this account. Only currencies with a positive balance are returned.",
+        "operationId": "getCheckingBalance",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success with multiple currencies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CheckingBalance"
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "multiple-currencies": {
+                    "summary": "Multiple currencies",
+                    "value": {
+                      "data": [
+                        {
+                          "currency": "USD",
+                          "balance": 1000.5
+                        }
+                      ]
+                    }
+                  },
+                  "empty": {
+                    "summary": "Empty balance",
+                    "value": {
+                      "data": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/public/v1/balance/stocks": {
+      "get": {
+        "tags": [
+          "Balance"
+        ],
+        "summary": "Get investment portfolio (stocks)",
+        "description": "Returns the list of assets (stocks) that the user holds in their investment account, including the number of shares for each position and the available USD balance in the investment account. Only assets with a positive balance are returned.",
+        "operationId": "getStocksBalance",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Portfolio with assets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StockBalance"
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "portfolio": {
+                    "summary": "Portfolio with multiple assets",
+                    "value": {
+                      "data": [
+                        {
+                          "symbol": "AAPL",
+                          "shares": 10.5
+                        },
+                        {
+                          "symbol": "TSLA",
+                          "shares": 5.25
+                        },
+                        {
+                          "symbol": "USD",
+                          "shares": 500.0
+                        }
+                      ]
+                    }
+                  },
+                  "empty": {
+                    "summary": "Empty portfolio",
+                    "value": {
+                      "data": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/public/v1/transactions": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "List user transactions",
+        "description": "Returns the transaction history for the authenticated user using an API Key. Supports pagination and multiple filters to easily search for specific transactions.",
+        "operationId": "listTransactions",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number (default: 1)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of results per page",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                10,
+                20,
+                50
+              ],
+              "default": 10
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Filter by transaction status",
+            "schema": {
+              "type": "string",
+              "example": "COMPLETED"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Filter by transaction type",
+            "schema": {
+              "type": "string",
+              "example": "TRADE"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "description": "Filter by currency",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "USD",
+                "EUR",
+                "ARS",
+                "MXN",
+                "USDC",
+                "USDT",
+                "BOB",
+                "COP",
+                "PEN",
+                "DOP",
+                "BRL",
+                "PHP",
+                "CLP",
+                "GTQ",
+                "PAB",
+                "CRC"
+              ],
+              "example": "USD"
+            }
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "description": "Start date of range (format: Y-m-d)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2024-01-01"
+            }
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "description": "End date of range (format: Y-m-d)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2024-12-31"
+            }
+          },
+          {
+            "name": "from_amount",
+            "in": "query",
+            "description": "Minimum amount filter",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "example": 100
+            }
+          },
+          {
+            "name": "to_amount",
+            "in": "query",
+            "description": "Maximum amount filter",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "example": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of transactions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Transaction"
+                          }
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "description": "Total number of pages"
+                        },
+                        "current_page": {
+                          "type": "integer",
+                          "description": "Current page number"
+                        },
+                        "count": {
+                          "type": "integer",
+                          "description": "Total number of transactions"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "data": [
+                      {
+                        "uuid": "550e8400-e29b-41d4-a716-446655440000",
+                        "type": "WITHDRAWAL_LOCAL",
+                        "external_address": "Juan Perez",
+                        "source_currency": {
+                          "code": "USD",
+                          "alias": "USD"
+                        },
+                        "dest_currency": {
+                          "code": "USD",
+                          "alias": "USD"
+                        },
+                        "source_amount": 100.0,
+                        "dest_amount": 100.0,
+                        "status": "COMPLETED",
+                        "created_at": "2024-01-15T10:30:00.000000Z",
+                        "comment": null
+                      }
+                    ],
+                    "pages": 5,
+                    "current_page": 1,
+                    "count": 50
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/public/v1/trades": {
+      "post": {
+        "tags": [
+          "Trades"
+        ],
+        "summary": "Create a trade (buy/sell assets)",
+        "description": "Allows you to execute buy (BUY) or sell (SELL) operations for market assets. The trade can be of type MARKET (market order) or LIMIT (limit order). You can specify the amount in USD or the number of shares to buy/sell, but not both at the same time.",
+        "operationId": "createTrade",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeRequest"
+              },
+              "examples": {
+                "market-buy-amount": {
+                  "summary": "Market order BUY by amount",
+                  "value": {
+                    "symbol": "AAPL",
+                    "direction": "BUY",
+                    "currency": "USD",
+                    "order_type": "MARKET",
+                    "amount": 100.0
+                  }
+                },
+                "limit-sell-shares": {
+                  "summary": "Limit order SELL by shares",
+                  "value": {
+                    "symbol": "TSLA",
+                    "direction": "SELL",
+                    "currency": "USD",
+                    "order_type": "LIMIT",
+                    "shares": 2.0,
+                    "limit_price": 250.0,
+                    "time_in_force": "GTC"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Trade created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Trade"
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "symbol": "AAPL",
+                    "direction": "BUY",
+                    "amount": 100.0,
+                    "shares": 0.5847953,
+                    "status": "REQUESTED",
+                    "order_type": "MARKET",
+                    "created_at": "2024-01-15T10:30:00.000000Z",
+                    "updated_at": "2024-01-15T10:30:00.000000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Insufficient funds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "message": "Insufficient funds to complete the operation"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "412": {
+            "description": "KYC incomplete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "You must complete your investment account verification before performing this operation."
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/public/v1/fees": {
+      "post": {
+        "tags": [
+          "Fees"
+        ],
+        "summary": "Get fee configuration",
+        "description": "Returns the fee setting row for the requested fee type and the authenticated user's current investment subscription tier (or the default tier when no subscription applies). Requires the `read` permission on the API key. Response is wrapped in `data` like other public API resources; when no matching configuration exists, `data` is an empty array.",
+        "operationId": "getPublicFeeSettings",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetFeesRequest"
+              },
+              "examples": {
+                "trade": {
+                  "summary": "Stock trading fees",
+                  "value": {
+                    "type": "TRADE"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Fee configuration found, or no row for the user's tier (empty `data` array)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/FeeSetting"
+                        },
+                        {
+                          "type": "array",
+                          "maxItems": 0,
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Empty array when no fee setting matches the user tier and fee type"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "examples": {
+                  "trade-fees": {
+                    "summary": "TRADE fee row for user tier",
+                    "value": {
+                      "data": {
+                        "fee_type": "TRADE",
+                        "tier": "LEVEL1",
+                        "percentage_fee": "0.5",
+                        "fixed_fee_usd": "0.00"
+                      }
+                    }
+                  },
+                  "not-found": {
+                    "summary": "No matching fee setting",
+                    "value": {
+                      "data": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/public/v1/account-details": {
+      "get": {
+        "tags": [
+          "Account Details"
+        ],
+        "summary": "Get bank account details",
+        "description": "Returns the user's bank account details according to the specified country and currency. The details vary depending on the country and may include ACH account information (US), SEPA (EU), or local bank accounts. Currently only US and EU are supported in the public API.",
+        "operationId": "getAccountDetails",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "description": "Account country (US, EU)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "US",
+                "EU"
+              ],
+              "default": "US",
+              "example": "US"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "description": "Account currency (USD, EUR)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "USD",
+                "EUR"
+              ],
+              "default": "USD",
+              "example": "USD"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account details retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountDetails"
+                    }
+                  }
+                },
+                "examples": {
+                  "us-account": {
+                    "summary": "US Bank Account (ACH)",
+                    "value": {
+                      "data": {
+                        "bank_name": "Community Federal Savings Bank",
+                        "currency": "USD",
+                        "account_type": "CHECKING",
+                        "account_number": "9876543210",
+                        "routing_number": "026073150",
+                        "swift_code": "CTFNUS33",
+                        "holder_name": "John Doe",
+                        "address": {
+                          "street_line_1": "123 Main St",
+                          "city": "New York",
+                          "state": "NY",
+                          "postal_code": "10001",
+                          "country": "US"
+                        }
+                      }
+                    }
+                  },
+                  "eu-account": {
+                    "summary": "EU Bank Account (SEPA)",
+                    "value": {
+                      "data": {
+                        "bank_name": "Deutsche Bank",
+                        "currency": "EUR",
+                        "account_type": "CHECKING",
+                        "iban": "DE89370400440532013000",
+                        "bic": "COBADEFFXXX",
+                        "holder_name": "John Doe",
+                        "address": {
+                          "street_line_1": "Hauptstraße 1",
+                          "city": "Berlin",
+                          "postal_code": "10115",
+                          "country": "DE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "description": "Validation error or account not verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "not-verified": {
+                    "summary": "Account not verified",
+                    "value": {
+                      "message": "Your checking account is not active or verified"
+                    }
+                  },
+                  "unsupported-country": {
+                    "summary": "Unsupported country",
+                    "value": {
+                      "message": "The public API currently only supports US and EU. For other countries, please contact support."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "message": "Could not retrieve bank account information."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/v1/wallets": {
+      "get": {
+        "tags": [
+          "Wallets"
+        ],
+        "summary": "Get wallet addresses",
+        "description": "Returns the cryptocurrency settlement addresses (wallets) associated with the user's account. These addresses allow receiving deposits in cryptocurrencies like USDT, USDC, BTC, ETH on different blockchain networks. You can filter by specific currency and network.",
+        "operationId": "getWallets",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "description": "Filter by specific currency",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "USDT",
+                "USDC"
+              ],
+              "example": "USDT"
+            }
+          },
+          {
+            "name": "network",
+            "in": "query",
+            "description": "Filter by specific blockchain network",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ethereum",
+                "arbitrum",
+                "solana",
+                "polygon",
+                "tron"
+              ],
+              "example": "ethereum"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wallets retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Wallet"
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "multiple-wallets": {
+                    "summary": "Multiple wallets",
+                    "value": {
+                      "data": [
+                        {
+                          "address": "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb",
+                          "network": "ethereum",
+                          "currency_code": "USDT"
+                        },
+                        {
+                          "address": "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb",
+                          "network": "ethereum",
+                          "currency_code": "USDC"
+                        }
+                      ]
+                    }
+                  },
+                  "empty": {
+                    "summary": "No wallets",
+                    "value": {
+                      "data": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "description": "Validation error or account not verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "message": "Your checking account is not active or verified"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/public/v1/rates": {
+      "get": {
+        "tags": [
+          "Rates"
+        ],
+        "summary": "Get exchange rate for a currency pair",
+        "description": "Returns the stored exchange rate for the given `source_currency` and `dest_currency` from the `exchange_rates` table. Requires the `read` permission on the API key. Both parameters must be valid currency codes in Wallbit. If both codes are identical, the response returns a rate of `1.0` with `updated_at` null (no database row required). If the pair does not exist in the table, the API responds with 404.",
+        "operationId": "getPublicExchangeRate",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source_currency",
+            "in": "query",
+            "required": true,
+            "description": "Source currency code (must exist in Wallbit currencies)",
+            "schema": {
+              "type": "string",
+              "example": "ARS"
+            }
+          },
+          {
+            "name": "dest_currency",
+            "in": "query",
+            "required": true,
+            "description": "Destination currency code (must exist in Wallbit currencies)",
+            "schema": {
+              "type": "string",
+              "example": "USD"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exchange rate found, or identity pair (rate 1.0)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PublicExchangeRate"
+                    }
+                  }
+                },
+                "examples": {
+                  "from-table": {
+                    "summary": "Rate from exchange_rates",
+                    "value": {
+                      "data": {
+                        "source_currency": "ARS",
+                        "dest_currency": "USD",
+                        "pair": "ARSUSD",
+                        "rate": 1481.02,
+                        "updated_at": "2026-02-25T01:50:04+00:00"
+                      }
+                    }
+                  },
+                  "identity": {
+                    "summary": "Same source and destination",
+                    "value": {
+                      "data": {
+                        "source_currency": "USD",
+                        "dest_currency": "USD",
+                        "pair": "USDUSD",
+                        "rate": 1.0,
+                        "updated_at": null
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No exchange rate row for this pair",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "message": "Exchange rate not found for this currency pair."
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/public/v1/api-key": {
+      "delete": {
+        "tags": [
+          "API Key"
+        ],
+        "summary": "Revoke current API key",
+        "description": "Permanently revokes the API key sent in the X-API-Key header. After revocation, that key cannot be used again. Does not require the `read` or `trade` scopes—any valid key may revoke itself.",
+        "operationId": "revokeApiKey",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API key revoked successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "API Key revoked successfully."
+                    }
+                  }
+                },
+                "example": {
+                  "message": "API Key revoked successfully."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/public/v1/assets/{symbol}": {
+      "get": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "Get information about a specific asset",
+        "description": "Returns detailed information about a specific asset (stock/security) identified by its symbol. Includes data such as current price, sector, market capitalization, description, CEO information, dividends, and the categories it belongs to.",
+        "operationId": "getAsset",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "description": "Asset symbol",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "AAPL"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Asset information retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Asset"
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "symbol": "AAPL",
+                    "name": "Apple Inc.",
+                    "price": 175.5,
+                    "asset_type": "Stock",
+                    "exchange": "NASDAQ",
+                    "sector": "Technology",
+                    "market_cap_m": "2750000",
+                    "description": "Apple Inc. designs, manufactures, and markets smartphones...",
+                    "description_es": "Apple Inc. designs, manufactures, and markets smartphones...",
+                    "country": "United States",
+                    "ceo": "Tim Cook",
+                    "employees": "164000",
+                    "logo_url": "https://static.atomicvest.com/AAPL.svg",
+                    "dividend": {
+                      "amount": 0.24,
+                      "yield": 0.52,
+                      "ex_date": "2024-02-09",
+                      "payment_date": "2024-02-15"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Asset not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "message": "Asset not found"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/public/v1/assets": {
+      "get": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "List available assets",
+        "description": "Returns a paginated list of assets (stocks/securities) available for trading. You can filter by category and search by symbol, name, or keywords. Results are ordered by priority, market cap, and ID.",
+        "operationId": "listAssets",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Asset category",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MOST_POPULAR",
+                "ETF",
+                "DIVIDENDS",
+                "TECHNOLOGY",
+                "HEALTH",
+                "CONSUMER_GOODS",
+                "ENERGY_AND_WATER",
+                "FINANCE",
+                "REAL_ESTATE",
+                "TREASURY_BILLS",
+                "VIDEOGAMES",
+                "ARGENTINA_ADR"
+              ],
+              "example": "TECHNOLOGY"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Search by symbol, name or keywords",
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "example": "Apple"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Assets per page (max: 50)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10,
+              "example": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assets list retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Asset"
+                      }
+                    },
+                    "pages": {
+                      "type": "integer",
+                      "description": "Total number of pages"
+                    },
+                    "current_page": {
+                      "type": "integer",
+                      "description": "Current page number"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "Total number of assets"
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "symbol": "AAPL",
+                      "name": "Apple Inc.",
+                      "price": 175.5,
+                      "asset_type": "Stock",
+                      "exchange": "NASDAQ",
+                      "sector": "Technology",
+                      "market_cap_m": "2750000",
+                      "description": "Apple Inc. designs, manufactures...",
+                      "logo_url": "https://static.atomicvest.com/AAPL.svg"
+                    }
+                  ],
+                  "pages": 15,
+                  "current_page": 1,
+                  "count": 150
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/public/v1/operations/internal": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Perform internal operation (investment deposit or withdrawal)",
+        "description": "Allows moving funds between the checking (DEFAULT) account and the investment (INVESTMENT) account. Deposit: moves funds from DEFAULT to INVESTMENT to invest. Withdrawal: moves funds from INVESTMENT to DEFAULT to use the money. Requires complete investment KYC.",
+        "operationId": "internalOperation",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "currency",
+                  "from",
+                  "to",
+                  "amount"
+                ],
+                "properties": {
+                  "currency": {
+                    "type": "string",
+                    "description": "Currency code",
+                    "example": "USD"
+                  },
+                  "from": {
+                    "type": "string",
+                    "enum": [
+                      "DEFAULT",
+                      "INVESTMENT"
+                    ],
+                    "description": "Source account",
+                    "example": "DEFAULT"
+                  },
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "DEFAULT",
+                      "INVESTMENT"
+                    ],
+                    "description": "Destination account",
+                    "example": "INVESTMENT"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "format": "float",
+                    "description": "Amount to transfer",
+                    "minimum": 1,
+                    "maximum": 999999,
+                    "example": 100.0
+                  }
+                }
+              },
+              "examples": {
+                "deposit": {
+                  "summary": "Deposit to investment account",
+                  "value": {
+                    "currency": "USD",
+                    "from": "DEFAULT",
+                    "to": "INVESTMENT",
+                    "amount": 100.0
+                  }
+                },
+                "withdrawal": {
+                  "summary": "Withdrawal from investment account",
+                  "value": {
+                    "currency": "USD",
+                    "from": "INVESTMENT",
+                    "to": "DEFAULT",
+                    "amount": 50.0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transaction"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "locked": {
+                    "summary": "Account locked",
+                    "value": {
+                      "error": "Your investment account is locked"
+                    }
+                  },
+                  "kyc-incomplete": {
+                    "summary": "KYC incomplete",
+                    "value": {
+                      "error": "You must complete investment KYC to perform this operation"
+                    }
+                  },
+                  "migrating": {
+                    "summary": "Account migrating",
+                    "value": {
+                      "error": "Your account is being migrated. Please try again later."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error or insufficient funds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "insufficient-funds": {
+                    "summary": "Insufficient funds",
+                    "value": {
+                      "error": "Insufficient funds"
+                    }
+                  },
+                  "validation": {
+                    "summary": "Validation error",
+                    "value": {
+                      "message": "The given data was invalid.",
+                      "errors": {
+                        "amount": [
+                          "The amount field is required."
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/public/v1/cards": {
+      "get": {
+        "tags": [
+          "Cards"
+        ],
+        "summary": "List active or suspended cards",
+        "description": "Returns the cards of the authenticated user that are either active (`ACTIVE`) or suspended (`SUSPENDED`).",
+        "operationId": "listCards",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cards retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "uuid": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ACTIVE",
+                              "SUSPENDED"
+                            ]
+                          },
+                          "card_type": {
+                            "type": "string",
+                            "example": "VIRTUAL"
+                          },
+                          "card_network": {
+                            "type": "string",
+                            "example": "visa"
+                          },
+                          "card_last4": {
+                            "type": "string",
+                            "example": "1234"
+                          },
+                          "expiration": {
+                            "type": "string",
+                            "format": "date",
+                            "nullable": true,
+                            "example": "2029-01-01"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+                      "status": "ACTIVE",
+                      "card_type": "VIRTUAL",
+                      "card_network": "visa",
+                      "card_last4": "1234",
+                      "expiration": "2029-01-01"
+                    },
+                    {
+                      "uuid": "c37ea154-f6d2-4c95-b3f4-80f07858db7f",
+                      "status": "SUSPENDED",
+                      "card_type": "PHYSICAL",
+                      "card_network": "mastercard",
+                      "card_last4": "5678",
+                      "expiration": "2028-06-01"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "your_permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Insufficient permissions. Required permission: read",
+                  "your_permissions": [
+                    "trade"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/public/v1/cards/{cardUuid}/status": {
+      "patch": {
+        "tags": [
+          "Cards"
+        ],
+        "summary": "Block or unblock card",
+        "description": "Allows changing the status of a user's card authenticated via API Key. `SUSPENDED` blocks the card and `ACTIVE` unblocks it.",
+        "operationId": "updateCardStatus",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cardUuid",
+            "in": "path",
+            "required": true,
+            "description": "Card UUID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "SUSPENDED"
+                    ],
+                    "description": "Target card status"
+                  }
+                }
+              },
+              "examples": {
+                "block-card": {
+                  "summary": "Block card",
+                  "value": {
+                    "status": "SUSPENDED"
+                  }
+                },
+                "unblock-card": {
+                  "summary": "Unblock card",
+                  "value": {
+                    "status": "ACTIVE"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Card status updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ACTIVE",
+                            "SUSPENDED"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "uuid": "550e8400-e29b-41d4-a716-446655440000",
+                    "status": "SUSPENDED"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "your_permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Insufficient permissions. Required permission: trade",
+                  "your_permissions": [
+                    "read"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Card not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "message": "Card not found."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Payment provider unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "message": "Provider unavailable. Try again later."
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "name": "X-API-Key",
+        "in": "header",
+        "description": "API Key authentication. Obtain your API key from the Wallbit dashboard under Settings → API Keys."
+      }
+    },
+    "schemas": {
+      "CheckingBalance": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "Currency code",
+            "example": "USD"
+          },
+          "balance": {
+            "type": "number",
+            "format": "float",
+            "description": "Available balance",
+            "example": 1000.5
+          }
+        }
+      },
+      "StockBalance": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "description": "Asset symbol",
+            "example": "AAPL"
+          },
+          "shares": {
+            "type": "number",
+            "format": "float",
+            "description": "Number of shares owned",
+            "example": 10.5
+          }
+        }
+      },
+      "Transaction": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Transaction unique identifier"
+          },
+          "type": {
+            "type": "string",
+            "description": "Transaction type",
+            "example": "WITHDRAWAL_LOCAL"
+          },
+          "external_address": {
+            "type": "string",
+            "nullable": true,
+            "description": "External address used for the transaction (for example, a name in WITHDRAWAL_LOCAL operations)",
+            "example": "Juan Perez"
+          },
+          "source_currency": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "alias": {
+                "type": "string"
+              }
+            }
+          },
+          "dest_currency": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "alias": {
+                "type": "string"
+              }
+            }
+          },
+          "source_amount": {
+            "type": "number",
+            "format": "float",
+            "description": "Source amount"
+          },
+          "dest_amount": {
+            "type": "number",
+            "format": "float",
+            "description": "Destination amount"
+          },
+          "status": {
+            "type": "string",
+            "description": "Transaction status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation timestamp"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true,
+            "description": "Optional comment"
+          }
+        }
+      },
+      "Trade": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "description": "Asset symbol"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "BUY",
+              "SELL"
+            ],
+            "description": "Trade direction"
+          },
+          "amount": {
+            "type": "number",
+            "format": "float",
+            "description": "Amount in USD"
+          },
+          "shares": {
+            "type": "number",
+            "format": "float",
+            "description": "Number of shares"
+          },
+          "status": {
+            "type": "string",
+            "description": "Trade status"
+          },
+          "order_type": {
+            "type": "string",
+            "enum": [
+              "MARKET",
+              "LIMIT",
+              "STOP",
+              "STOP_LIMIT"
+            ],
+            "description": "Order type"
+          },
+          "limit_price": {
+            "type": "number",
+            "format": "float",
+            "nullable": true,
+            "description": "Limit price (for LIMIT orders)"
+          },
+          "stop_price": {
+            "type": "number",
+            "format": "float",
+            "nullable": true,
+            "description": "Stop price (for STOP orders)"
+          },
+          "time_in_force": {
+            "type": "string",
+            "enum": [
+              "DAY",
+              "GTC"
+            ],
+            "nullable": true,
+            "description": "Time in force (for LIMIT orders)"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TradeRequest": {
+        "type": "object",
+        "required": [
+          "symbol",
+          "direction",
+          "currency",
+          "order_type"
+        ],
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "description": "Asset symbol (e.g., AAPL, TSLA, MSFT)",
+            "example": "AAPL"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "BUY",
+              "SELL"
+            ],
+            "description": "Trade direction",
+            "example": "BUY"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency (only USD supported)",
+            "example": "USD"
+          },
+          "order_type": {
+            "type": "string",
+            "enum": [
+              "MARKET",
+              "LIMIT",
+              "STOP",
+              "STOP_LIMIT"
+            ],
+            "description": "Order type",
+            "example": "MARKET"
+          },
+          "amount": {
+            "type": "number",
+            "format": "float",
+            "description": "Amount in USD (required if shares not specified)",
+            "example": 100.0
+          },
+          "shares": {
+            "type": "number",
+            "format": "float",
+            "description": "Number of shares (required if amount not specified)",
+            "example": 5
+          },
+          "stop_price": {
+            "type": "number",
+            "format": "float",
+            "description": "Stop price (required for STOP and STOP_LIMIT)",
+            "example": 150.0
+          },
+          "limit_price": {
+            "type": "number",
+            "format": "float",
+            "description": "Limit price (required for LIMIT and STOP_LIMIT)",
+            "example": 145.5
+          },
+          "time_in_force": {
+            "type": "string",
+            "enum": [
+              "DAY",
+              "GTC"
+            ],
+            "description": "Time in force (required for LIMIT)",
+            "example": "DAY"
+          }
+        }
+      },
+      "GetFeesRequest": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "TRADE"
+            ],
+            "description": "Fee category to resolve. Currently only stock trading (`TRADE`) is supported."
+          }
+        }
+      },
+      "FeeSetting": {
+        "type": "object",
+        "description": "Persisted fee configuration for a fee type and subscription tier (subset exposed by the public API)",
+        "properties": {
+          "fee_type": {
+            "type": "string",
+            "description": "Fee category identifier",
+            "example": "TRADE"
+          },
+          "tier": {
+            "type": "string",
+            "nullable": true,
+            "description": "Subscription tier this row applies to (e.g. LEVEL1 when using the default tier)",
+            "example": "LEVEL1"
+          },
+          "percentage_fee": {
+            "type": "string",
+            "description": "Platform percentage fee component (decimal string as stored)",
+            "example": "0.005"
+          },
+          "fixed_fee_usd": {
+            "type": "string",
+            "description": "Fixed platform fee in USD (decimal string as stored)",
+            "example": "0.00"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Error message"
+          },
+          "error": {
+            "type": "string",
+            "description": "Error description"
+          }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Error message"
+          },
+          "errors": {
+            "type": "object",
+            "description": "Field-specific validation errors",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "AccountDetails": {
+        "type": "object",
+        "properties": {
+          "bank_name": {
+            "type": "string",
+            "description": "Bank name",
+            "example": "Community Federal Savings Bank"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Account currency",
+            "example": "USD"
+          },
+          "account_type": {
+            "type": "string",
+            "description": "Account type",
+            "example": "CHECKING"
+          },
+          "account_number": {
+            "type": "string",
+            "nullable": true,
+            "description": "Account number (for ACH)",
+            "example": "9876543210"
+          },
+          "routing_number": {
+            "type": "string",
+            "nullable": true,
+            "description": "Routing number (for ACH)",
+            "example": "026073150"
+          },
+          "iban": {
+            "type": "string",
+            "nullable": true,
+            "description": "IBAN (for SEPA)",
+            "example": "DE89370400440532013000"
+          },
+          "bic": {
+            "type": "string",
+            "nullable": true,
+            "description": "BIC/SWIFT code (for SEPA)",
+            "example": "COBADEFFXXX"
+          },
+          "swift_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "SWIFT code",
+            "example": "CTFNUS33"
+          },
+          "holder_name": {
+            "type": "string",
+            "description": "Account holder name",
+            "example": "John Doe"
+          },
+          "beneficiary": {
+            "type": "string",
+            "nullable": true,
+            "description": "Beneficiary name",
+            "example": "Wallbit Inc"
+          },
+          "memo": {
+            "type": "string",
+            "nullable": true,
+            "description": "Memo or additional instructions"
+          },
+          "address": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "street_line_1": {
+                "type": "string",
+                "example": "123 Main St"
+              },
+              "street_line_2": {
+                "type": "string",
+                "nullable": true
+              },
+              "city": {
+                "type": "string",
+                "example": "New York"
+              },
+              "state": {
+                "type": "string",
+                "example": "NY"
+              },
+              "postal_code": {
+                "type": "string",
+                "example": "10001"
+              },
+              "country": {
+                "type": "string",
+                "example": "US"
+              }
+            }
+          }
+        }
+      },
+      "PublicExchangeRate": {
+        "type": "object",
+        "description": "Exchange rate row exposed by the public API",
+        "properties": {
+          "source_currency": {
+            "type": "string",
+            "description": "Source currency code",
+            "example": "ARS"
+          },
+          "dest_currency": {
+            "type": "string",
+            "description": "Destination currency code",
+            "example": "USD"
+          },
+          "pair": {
+            "type": "string",
+            "description": "Concatenated pair key (source + destination)",
+            "example": "ARSUSD"
+          },
+          "rate": {
+            "type": "number",
+            "format": "float",
+            "description": "Conversion rate from source to destination. When both currencies are equal, always 1.0.",
+            "example": 1481.02
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Last update time of the rate in the database (ISO 8601). Null for identity pairs (no row)."
+          }
+        }
+      },
+      "Wallet": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "Wallet address",
+            "example": "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb"
+          },
+          "network": {
+            "type": "string",
+            "description": "Blockchain network",
+            "example": "ethereum"
+          },
+          "currency_code": {
+            "type": "string",
+            "description": "Currency code",
+            "example": "USDT"
+          }
+        }
+      },
+      "Asset": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "description": "Asset symbol",
+            "example": "AAPL"
+          },
+          "name": {
+            "type": "string",
+            "description": "Asset name",
+            "example": "Apple Inc."
+          },
+          "price": {
+            "type": "number",
+            "format": "float",
+            "description": "Current price",
+            "example": 175.5
+          },
+          "asset_type": {
+            "type": "string",
+            "nullable": true,
+            "description": "Asset type",
+            "example": "Stock"
+          },
+          "exchange": {
+            "type": "string",
+            "nullable": true,
+            "description": "Exchange where it's traded",
+            "example": "NASDAQ"
+          },
+          "sector": {
+            "type": "string",
+            "nullable": true,
+            "description": "Sector",
+            "example": "Technology"
+          },
+          "market_cap_m": {
+            "type": "string",
+            "nullable": true,
+            "description": "Market capitalization in millions",
+            "example": "2750000"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Asset description in English"
+          },
+          "description_es": {
+            "type": "string",
+            "nullable": true,
+            "description": "Asset description in Spanish"
+          },
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "description": "Country of origin",
+            "example": "United States"
+          },
+          "ceo": {
+            "type": "string",
+            "nullable": true,
+            "description": "CEO name",
+            "example": "Tim Cook"
+          },
+          "employees": {
+            "type": "string",
+            "nullable": true,
+            "description": "Number of employees",
+            "example": "164000"
+          },
+          "logo_url": {
+            "type": "string",
+            "description": "Asset logo URL",
+            "example": "https://static.atomicvest.com/AAPL.svg"
+          },
+          "dividend": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "amount": {
+                "type": "number",
+                "format": "float",
+                "nullable": true,
+                "example": 0.24
+              },
+              "yield": {
+                "type": "number",
+                "format": "float",
+                "nullable": true,
+                "example": 0.52
+              },
+              "ex_date": {
+                "type": "string",
+                "format": "date",
+                "nullable": true,
+                "example": "2024-02-09"
+              },
+              "payment_date": {
+                "type": "string",
+                "format": "date",
+                "nullable": true,
+                "example": "2024-02-15"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing or invalid API Key",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "missing": {
+                "summary": "Missing API Key",
+                "value": {
+                  "message": "API Key required. Please provide X-API-Key header."
+                }
+              },
+              "invalid": {
+                "summary": "Invalid API Key",
+                "value": {
+                  "message": "Invalid or expired API Key."
+                }
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Insufficient permissions",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string"
+                },
+                "your_permissions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "example": {
+              "message": "Insufficient permissions. Required permission: read",
+              "your_permissions": [
+                "trade"
+              ]
+            }
+          }
+        }
+      },
+      "ValidationError": {
+        "description": "Validation failed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "example": {
+              "message": "The given data was invalid.",
+              "errors": {
+                "symbol": [
+                  "The symbol field is required."
+                ]
+              }
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Rate limit exceeded",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string"
+                },
+                "retry_after": {
+                  "type": "integer",
+                  "description": "Seconds until rate limit resets"
+                }
+              }
+            },
+            "example": {
+              "message": "Too many requests. Please try again later.",
+              "retry_after": 42
+            }
+          }
+        },
+        "headers": {
+          "X-RateLimit-Limit": {
+            "description": "Total requests allowed per minute",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          "X-RateLimit-Remaining": {
+            "description": "Requests remaining in current window",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          "X-RateLimit-Reset": {
+            "description": "Unix timestamp when rate limit resets",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          "Retry-After": {
+            "description": "Seconds to wait before retry",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    }
+  }
+}

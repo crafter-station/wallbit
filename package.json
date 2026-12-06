@@ -1,0 +1,20 @@
+{
+	"private": true,
+	"name": "wallbit-monorepo",
+	"workspaces": [
+		"packages/*"
+	],
+	"scripts": {
+		"generate": "bun run --filter @crafter/wallbit generate",
+		"build": "bun run --filter @crafter/wallbit build && bun run --filter @crafter/wallbit-cli build",
+		"typecheck": "bun run --filter '*' typecheck",
+		"test": "bun test",
+		"check": "biome check --write .",
+		"lint": "biome check ."
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.2.0",
+		"typescript": "^5.9.0",
+		"@types/bun": "latest"
+	}
+}

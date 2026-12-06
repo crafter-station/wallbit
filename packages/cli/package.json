@@ -1,0 +1,45 @@
+{
+	"name": "@crafter/wallbit-cli",
+	"version": "0.1.0",
+	"description": "Agent-first CLI for the Wallbit public API (unofficial)",
+	"license": "MIT",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/crafter-station/wallbit.git",
+		"directory": "packages/cli"
+	},
+	"keywords": [
+		"wallbit",
+		"cli",
+		"trading",
+		"agent"
+	],
+	"bin": {
+		"wallbit": "./dist/index.js"
+	},
+	"files": [
+		"dist",
+		"skills",
+		"README.md"
+	],
+	"engines": {
+		"node": ">=20.12"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "tsup",
+		"dev": "bun src/index.ts",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"commander": "^14.0.0",
+		"picocolors": "^1.1.1"
+	},
+	"devDependencies": {
+		"@crafter/wallbit": "workspace:*",
+		"tsup": "^8.5.0"
+	}
+}
