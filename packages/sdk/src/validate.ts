@@ -51,6 +51,13 @@ export function validateTrade(input: TradeRequest): void {
 			`stop_price is only valid for STOP and STOP_LIMIT orders`,
 		);
 	}
+	// Observed live (2026-12-07): the API answers 422 "The shares field is required
+	// when order type is LIMIT" for amount-based LIMIT orders, despite the spec.
+	if (type === "LIMIT" && hasAmount) {
+		throw new WallbitInputError(
+			"LIMIT orders require shares; amount (USD) is only accepted for MARKET orders",
+		);
+	}
 	if (type === "LIMIT" && !input.time_in_force) {
 		throw new WallbitInputError(
 			"time_in_force (DAY or GTC) is required for LIMIT orders",

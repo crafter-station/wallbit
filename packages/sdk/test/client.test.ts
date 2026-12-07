@@ -182,12 +182,22 @@ describe("trade validation (no request sent)", () => {
 		],
 		["neither amount nor shares", { ...base, order_type: "MARKET" }],
 		[
+			"LIMIT with amount instead of shares",
+			{
+				...base,
+				order_type: "LIMIT",
+				amount: 2,
+				limit_price: 700,
+				time_in_force: "DAY",
+			},
+		],
+		[
 			"LIMIT without limit_price",
-			{ ...base, order_type: "LIMIT", amount: 1, time_in_force: "DAY" },
+			{ ...base, order_type: "LIMIT", shares: 1, time_in_force: "DAY" },
 		],
 		[
 			"LIMIT without time_in_force",
-			{ ...base, order_type: "LIMIT", amount: 1, limit_price: 700 },
+			{ ...base, order_type: "LIMIT", shares: 1, limit_price: 700 },
 		],
 		["STOP without stop_price", { ...base, order_type: "STOP", shares: 1 }],
 		[
